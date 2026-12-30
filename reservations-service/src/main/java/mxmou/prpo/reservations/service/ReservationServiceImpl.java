@@ -6,7 +6,7 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 @ApplicationScoped
-public class ReservationServiceImpl implements ReservationService {
+class ReservationServiceImpl implements ReservationService {
     // Stores reservations in memory
     // Database layer will be implemented later
     final Map<String, ReservationRecord> reservations = new ConcurrentHashMap<>();
