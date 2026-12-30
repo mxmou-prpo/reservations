@@ -1,25 +1,22 @@
 package mxmou.prpo.reservations.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
+import java.util.UUID;
 
 @ApplicationScoped
 class ReservationServiceImpl implements ReservationService {
-    // Stores reservations in memory
-    // Database layer will be implemented later
-    final Map<String, ReservationRecord> reservations = new ConcurrentHashMap<>();
+    @Inject
+    ReservationInMemoryStore store;
 
     @Override
     public List<ReservationRecord> getAllReservations(Integer room) {
-        ArrayList<ReservationRecord> results = new ArrayList<>();
-        for (ReservationRecord reservation : reservations.values()) {
-            if (room == null || room.equals(reservation.room())) {
-                results.add(reservation);
-            }
-        }
-        return results;
+        return store.getAllReservations()
+                .stream()
+                .filter(reservation -> room == null || room.equals(reservation.room()))
+                .toList();
     }
 
     @Override
@@ -27,13 +24,13 @@ class ReservationServiceImpl implements ReservationService {
         String id = UUID.randomUUID().toString();
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
-        reservations.put(id, newReservation);
+        store.add(newReservation);
         return newReservation;
     }
 
     @Override
     public ReservationRecord getReservation(String id) {
-        ReservationRecord reservation = reservations.get(id);
+        ReservationRecord reservation = store.get(id);
         if (reservation == null) {
             throw new ReservationNotFoundException(id);
         }
@@ -44,7 +41,7 @@ class ReservationServiceImpl implements ReservationService {
     public ReservationRecord updateReservation(String id, ReservationRecord reservation) {
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
-        if (reservations.replace(id, newReservation) == null) {
+        if (store.update(newReservation) == null) {
             throw new ReservationNotFoundException(id);
         }
         return newReservation;
@@ -52,7 +49,7 @@ class ReservationServiceImpl implements ReservationService {
 
     @Override
     public void deleteReservation(String id) {
-        if (reservations.remove(id) == null) {
+        if (store.remove(id) == null) {
             throw new ReservationNotFoundException(id);
         }
     }
