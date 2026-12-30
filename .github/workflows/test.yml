@@ -22,3 +22,4 @@ jobs:
         if: always()
         with:
           report_paths: '**/target/surefire-reports/*.xml'
+          annotate_only: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
