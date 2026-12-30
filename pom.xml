@@ -11,6 +11,7 @@
 
     <modules>
         <module>reservations-api</module>
+        <module>reservations-service</module>
     </modules>
 
     <properties>
@@ -28,6 +29,11 @@
                 <version>${quarkus.platform.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>mxmou.prpo</groupId>
+                <artifactId>reservations-service</artifactId>
+                <version>${project.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
