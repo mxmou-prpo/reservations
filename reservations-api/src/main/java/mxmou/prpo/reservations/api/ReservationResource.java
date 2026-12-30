@@ -1,72 +1,95 @@
 package mxmou.prpo.reservations.api;
 
 import io.vertx.core.http.HttpServerResponse;
+import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.UriInfo;
 import mxmou.prpo.reservations.api.model.Reservation;
+import mxmou.prpo.reservations.service.InvalidReservationException;
+import mxmou.prpo.reservations.service.ReservationNotFoundException;
+import mxmou.prpo.reservations.service.ReservationRecord;
+import mxmou.prpo.reservations.service.ReservationService;
 
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 
 public class ReservationResource implements ReservationApi {
+    @Inject
+    ReservationService service;
+
     @Context
     HttpServerResponse response;
 
     @Context
     UriInfo uriInfo;
 
-    final String exampleId = "123e4567-e89b-12d3-a456-426614174000";
+    static Reservation reservationFromRecord(ReservationRecord record) {
+        return new Reservation()
+                .id(record.id())
+                .userId(record.userId())
+                .room(record.room())
+                .dateFrom(record.dateFrom())
+                .dateTo(record.dateTo());
+    }
+
+    static ReservationRecord reservationToRecord(Reservation reservation) {
+        return new ReservationRecord(reservation.getId(), reservation.getUserId(),
+                reservation.getRoom(), reservation.getDateFrom(), reservation.getDateTo());
+    }
 
     @Override
     public List<Reservation> getAllReservations(Integer room) {
-        List<Reservation> result = new ArrayList<>();
-        if (room == null || room.equals(123)) {
-            result.add(this.getReservation(exampleId));
-        }
-        return result;
+        return service
+                .getAllReservations(room)
+                .stream()
+                .map(ReservationResource::reservationFromRecord)
+                .toList();
     }
 
     @Override
     public Reservation createReservation(@Valid @NotNull Reservation reservation) {
-        reservation.setId(exampleId);
-        response.setStatusCode(201);
-        response.putHeader("Location", uriInfo.getAbsolutePathBuilder().path(exampleId).build().toString());
-        return reservation;
+        try {
+            Reservation newReservation = reservationFromRecord(service.createReservation(
+                    reservationToRecord(reservation)));
+            response.setStatusCode(201);
+            response.putHeader("Location",
+                    uriInfo.getAbsolutePathBuilder().path(newReservation.getId()).build().toString());
+            return newReservation;
+        } catch (InvalidReservationException e) {
+            throw new BadRequestException(e);
+        }
     }
 
     @Override
     public Reservation getReservation(String id) {
-        if (id.equals(exampleId)) {
-            return new Reservation()
-                    .id(exampleId)
-                    .userId(exampleId)
-                    .room(123)
-                    .dateFrom(OffsetDateTime.of(2026, 11, 1,
-                            17, 0, 0, 0, ZoneOffset.UTC))
-                    .dateTo(OffsetDateTime.of(2026, 11, 1,
-                            18, 30, 0, 0, ZoneOffset.UTC));
+        try {
+            return reservationFromRecord(service.getReservation(id));
+        } catch (ReservationNotFoundException e) {
+            throw new NotFoundException(e);
         }
-        throw new NotFoundException("Unknown reservation: " + id);
     }
 
     @Override
     public Reservation updateReservation(String id, @Valid @NotNull Reservation reservation) {
-        if (id.equals(exampleId)) {
-            reservation.setId(id);
-            return reservation;
+        try {
+            return reservationFromRecord(service.updateReservation(
+                    id, reservationToRecord(reservation)));
+        } catch (ReservationNotFoundException e) {
+            throw new NotFoundException(e);
+        } catch (InvalidReservationException e) {
+            throw new BadRequestException(e);
         }
-        throw new NotFoundException("Unknown reservation: " + id);
     }
 
     @Override
     public void deleteReservation(String id) {
-        if (!id.equals(exampleId)) {
-            throw new NotFoundException("Unknown reservation: " + id);
+        try {
+            service.deleteReservation(id);
+        } catch (ReservationNotFoundException e) {
+            throw new NotFoundException(e);
         }
     }
 }
