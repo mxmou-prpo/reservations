@@ -11,6 +11,12 @@ class ReservationServiceImpl implements ReservationService {
     @Inject
     ReservationInMemoryStore store;
 
+    boolean isReservationValid(ReservationRecord reservation) {
+        return reservation.dateFrom() != null &&
+                reservation.dateTo() != null &&
+                reservation.dateFrom().isBefore(reservation.dateTo());
+    }
+
     @Override
     public List<ReservationRecord> getAllReservations(Integer room) {
         return store.getAllReservations()
@@ -21,6 +27,9 @@ class ReservationServiceImpl implements ReservationService {
 
     @Override
     public ReservationRecord createReservation(ReservationRecord reservation) {
+        if (!isReservationValid(reservation)) {
+            throw new InvalidReservationException();
+        }
         String id = UUID.randomUUID().toString();
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
@@ -39,6 +48,9 @@ class ReservationServiceImpl implements ReservationService {
 
     @Override
     public ReservationRecord updateReservation(String id, ReservationRecord reservation) {
+        if (!isReservationValid(reservation)) {
+            throw new InvalidReservationException();
+        }
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
         if (store.update(newReservation) == null) {

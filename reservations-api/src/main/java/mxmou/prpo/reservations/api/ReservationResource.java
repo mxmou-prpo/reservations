@@ -4,10 +4,12 @@ import io.vertx.core.http.HttpServerResponse;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
+import jakarta.ws.rs.BadRequestException;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.core.Context;
 import jakarta.ws.rs.core.UriInfo;
 import mxmou.prpo.reservations.api.model.Reservation;
+import mxmou.prpo.reservations.service.InvalidReservationException;
 import mxmou.prpo.reservations.service.ReservationNotFoundException;
 import mxmou.prpo.reservations.service.ReservationRecord;
 import mxmou.prpo.reservations.service.ReservationService;
@@ -49,12 +51,16 @@ public class ReservationResource implements ReservationApi {
 
     @Override
     public Reservation createReservation(@Valid @NotNull Reservation reservation) {
-        Reservation newReservation = reservationFromRecord(service.createReservation(
-                reservationToRecord(reservation)));
-        response.setStatusCode(201);
-        response.putHeader("Location",
-                uriInfo.getAbsolutePathBuilder().path(newReservation.getId()).build().toString());
-        return newReservation;
+        try {
+            Reservation newReservation = reservationFromRecord(service.createReservation(
+                    reservationToRecord(reservation)));
+            response.setStatusCode(201);
+            response.putHeader("Location",
+                    uriInfo.getAbsolutePathBuilder().path(newReservation.getId()).build().toString());
+            return newReservation;
+        } catch (InvalidReservationException e) {
+            throw new BadRequestException(e);
+        }
     }
 
     @Override
@@ -73,6 +79,8 @@ public class ReservationResource implements ReservationApi {
                     id, reservationToRecord(reservation)));
         } catch (ReservationNotFoundException e) {
             throw new NotFoundException(e);
+        } catch (InvalidReservationException e) {
+            throw new BadRequestException(e);
         }
     }
 
