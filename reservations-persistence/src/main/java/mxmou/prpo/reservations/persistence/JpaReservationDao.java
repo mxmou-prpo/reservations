@@ -65,6 +65,7 @@ public class JpaReservationDao implements ReservationDao {
 
     public static ReservationEntity entityFromRecord(ReservationRecord record) {
         ReservationEntity entity = new ReservationEntity();
+        entity.id = record.id();
         entity.update(record);
         return entity;
     }
