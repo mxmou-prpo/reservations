@@ -1,14 +1,18 @@
 package mxmou.prpo.reservations.service;
 
+import mxmou.prpo.reservations.persistence.ReservationDao;
+import mxmou.prpo.reservations.persistence.ReservationRecord;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -21,13 +25,13 @@ class ReservationServiceTest {
     ReservationServiceImpl service;
 
     @Mock
-    ReservationInMemoryStore store;
+    ReservationDao dao;
 
-    OffsetDateTime dateFrom = OffsetDateTime.of(2027, 1, 15,
-            17, 0, 0, 0, ZoneOffset.UTC);
+    Instant dateFrom = OffsetDateTime.of(2027, 1, 15,
+            17, 0, 0, 0, ZoneOffset.UTC).toInstant();
 
-    OffsetDateTime dateTo = OffsetDateTime.of(2027, 1, 15,
-            18, 30, 0, 0, ZoneOffset.UTC);
+    Instant dateTo = OffsetDateTime.of(2027, 1, 15,
+            18, 30, 0, 0, ZoneOffset.UTC).toInstant();
 
     @Test
     void isReservationValid() {
@@ -44,15 +48,21 @@ class ReservationServiceTest {
     void getAllReservations() {
         ReservationRecord reservation1 = new ReservationRecord(
                 "reservation1", "user1", 1, dateFrom, dateTo);
-        ReservationRecord reservation2 = new ReservationRecord(
-                "reservation2", "user2", 2, dateFrom, dateTo);
 
-        when(store.getAllReservations()).thenReturn(List.of(reservation1, reservation2));
+        when(dao.getAll()).thenReturn(List.of(reservation1));
 
-        List<ReservationRecord> allReservations = service.getAllReservations(null);
-        assertIterableEquals(List.of(reservation1, reservation2), allReservations);
+        List<ReservationRecord> allReservations = service.getAllReservations();
+        assertIterableEquals(List.of(reservation1), allReservations);
+    }
 
-        List<ReservationRecord> room1Reservations = service.getAllReservations(1);
+    @Test
+    void getRoomReservations() {
+        ReservationRecord reservation1 = new ReservationRecord(
+                "reservation1", "user1", 1, dateFrom, dateTo);
+
+        when(dao.getByRoom(1)).thenReturn(List.of(reservation1));
+
+        List<ReservationRecord> room1Reservations = service.getRoomReservations(1);
         assertIterableEquals(List.of(reservation1), room1Reservations);
     }
 
@@ -62,14 +72,14 @@ class ReservationServiceTest {
                 null, "user1", 1, dateFrom, dateTo));
         assertNotNull(newReservation);
         assertNotNull(newReservation.id());
-        verify(store).add(newReservation);
+        verify(dao).add(newReservation);
     }
 
     @Test
     void getReservation() {
         ReservationRecord reservation1 = new ReservationRecord(
                 "reservation1", "user1", 1, dateFrom, dateTo);
-        when(store.get("reservation1")).thenReturn(reservation1);
+        when(dao.get("reservation1")).thenReturn(Optional.of(reservation1));
         ReservationRecord reservation = service.getReservation("reservation1");
         assertEquals(reservation1, reservation);
     }
@@ -78,19 +88,19 @@ class ReservationServiceTest {
     void updateReservation() {
         ReservationRecord reservation = new ReservationRecord(
                 null, "user1", 1, dateFrom, dateTo);
-        when(store.update(any())).thenReturn(reservation);
+        when(dao.update(any())).thenAnswer(
+                invocation -> Optional.of(invocation.getArgument(0)));
         ReservationRecord newReservation = service.updateReservation(
                 "reservation1", reservation);
         assertNotNull(newReservation);
         assertNotNull(newReservation.id());
-        verify(store).update(newReservation);
+        verify(dao).update(newReservation);
     }
 
     @Test
     void deleteReservation() {
-        when(store.remove(any())).thenReturn(new ReservationRecord(
-                "reservation1", "user1", 1, dateFrom, dateTo));
+        when(dao.remove(any())).thenReturn(true);
         service.deleteReservation("reservation1");
-        verify(store).remove("reservation1");
+        verify(dao).remove("reservation1");
     }
 }

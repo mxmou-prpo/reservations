@@ -12,6 +12,7 @@
     <modules>
         <module>reservations-api</module>
         <module>reservations-service</module>
+        <module>reservations-persistence</module>
     </modules>
 
     <properties>
@@ -33,6 +34,11 @@
             <dependency>
                 <groupId>mxmou.prpo</groupId>
                 <artifactId>reservations-service</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>mxmou.prpo</groupId>
+                <artifactId>reservations-persistence</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>

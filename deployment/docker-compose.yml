@@ -1,0 +1,19 @@
+name: reservations
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    container_name: reservations-postgres
+    environment:
+      POSTGRES_USER: reservations
+      POSTGRES_PASSWORD: reservations
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - reservations-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U reservations -d reservations"]
+      timeout: 3s
+
+volumes:
+  reservations-data:

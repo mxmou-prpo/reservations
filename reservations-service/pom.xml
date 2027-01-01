@@ -33,6 +33,10 @@
             <artifactId>mockito-junit-jupiter</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>mxmou.prpo</groupId>
+            <artifactId>reservations-persistence</artifactId>
+        </dependency>
     </dependencies>
 
     <build>

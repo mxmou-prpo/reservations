@@ -2,6 +2,8 @@ package mxmou.prpo.reservations.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import mxmou.prpo.reservations.persistence.ReservationDao;
+import mxmou.prpo.reservations.persistence.ReservationRecord;
 
 import java.util.List;
 import java.util.UUID;
@@ -9,7 +11,7 @@ import java.util.UUID;
 @ApplicationScoped
 class ReservationServiceImpl implements ReservationService {
     @Inject
-    ReservationInMemoryStore store;
+    ReservationDao dao;
 
     boolean isReservationValid(ReservationRecord reservation) {
         return reservation.dateFrom() != null &&
@@ -18,11 +20,13 @@ class ReservationServiceImpl implements ReservationService {
     }
 
     @Override
-    public List<ReservationRecord> getAllReservations(Integer room) {
-        return store.getAllReservations()
-                .stream()
-                .filter(reservation -> room == null || room.equals(reservation.room()))
-                .toList();
+    public List<ReservationRecord> getAllReservations() {
+        return dao.getAll();
+    }
+
+    @Override
+    public List<ReservationRecord> getRoomReservations(int room) {
+        return dao.getByRoom(room);
     }
 
     @Override
@@ -33,17 +37,13 @@ class ReservationServiceImpl implements ReservationService {
         String id = UUID.randomUUID().toString();
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
-        store.add(newReservation);
+        dao.add(newReservation);
         return newReservation;
     }
 
     @Override
     public ReservationRecord getReservation(String id) {
-        ReservationRecord reservation = store.get(id);
-        if (reservation == null) {
-            throw new ReservationNotFoundException(id);
-        }
-        return reservation;
+        return dao.get(id).orElseThrow(() -> new ReservationNotFoundException(id));
     }
 
     @Override
@@ -53,15 +53,12 @@ class ReservationServiceImpl implements ReservationService {
         }
         ReservationRecord newReservation = new ReservationRecord(id, reservation.userId(),
                 reservation.room(), reservation.dateFrom(), reservation.dateTo());
-        if (store.update(newReservation) == null) {
-            throw new ReservationNotFoundException(id);
-        }
-        return newReservation;
+        return dao.update(newReservation).orElseThrow(() -> new ReservationNotFoundException(id));
     }
 
     @Override
     public void deleteReservation(String id) {
-        if (store.remove(id) == null) {
+        if (!dao.remove(id)) {
             throw new ReservationNotFoundException(id);
         }
     }
