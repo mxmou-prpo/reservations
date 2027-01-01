@@ -11,9 +11,10 @@ import jakarta.ws.rs.core.UriInfo;
 import mxmou.prpo.reservations.api.model.Reservation;
 import mxmou.prpo.reservations.service.InvalidReservationException;
 import mxmou.prpo.reservations.service.ReservationNotFoundException;
-import mxmou.prpo.reservations.service.ReservationRecord;
+import mxmou.prpo.reservations.persistence.ReservationRecord;
 import mxmou.prpo.reservations.service.ReservationService;
 
+import java.time.ZoneOffset;
 import java.util.List;
 
 public class ReservationResource implements ReservationApi {
@@ -31,20 +32,29 @@ public class ReservationResource implements ReservationApi {
                 .id(record.id())
                 .userId(record.userId())
                 .room(record.room())
-                .dateFrom(record.dateFrom())
-                .dateTo(record.dateTo());
+                .dateFrom(record.dateFrom().atOffset(ZoneOffset.UTC))
+                .dateTo(record.dateTo().atOffset(ZoneOffset.UTC));
     }
 
     static ReservationRecord reservationToRecord(Reservation reservation) {
-        return new ReservationRecord(reservation.getId(), reservation.getUserId(),
-                reservation.getRoom(), reservation.getDateFrom(), reservation.getDateTo());
+        return new ReservationRecord(
+                reservation.getId(),
+                reservation.getUserId(),
+                reservation.getRoom(),
+                reservation.getDateFrom().toInstant(),
+                reservation.getDateTo().toInstant()
+        );
     }
 
     @Override
     public List<Reservation> getAllReservations(Integer room) {
-        return service
-                .getAllReservations(room)
-                .stream()
+        List<ReservationRecord> list;
+        if (room == null) {
+            list = service.getAllReservations();
+        } else {
+            list = service.getRoomReservations(room);
+        }
+        return list.stream()
                 .map(ReservationResource::reservationFromRecord)
                 .toList();
     }

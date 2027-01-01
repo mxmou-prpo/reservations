@@ -1,6 +1,7 @@
 package mxmou.prpo.reservations.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import mxmou.prpo.reservations.persistence.ReservationRecord;
 
 import java.util.ArrayList;
 import java.util.List;
